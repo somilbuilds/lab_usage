@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>College Lab Usage &amp; Attendance Management System</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- LOGIN VIEW -->
+  <div id="login-view" class="login-wrapper">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="brand-tag">College Administration Portal</div>
+        <h1>Lab Usage &amp; Attendance Management System</h1>
+        <p class="subtitle">Prototype Demonstration &mdash; Role-Based Access</p>
+      </div>
+
+      <form id="login-form" class="form-stack" novalidate>
+        <div id="login-error" class="alert alert-error hidden" role="alert"></div>
+
+        <div class="form-group">
+          <label for="login-id">User ID</label>
+          <input
+            type="text"
+            id="login-id"
+            name="userId"
+            placeholder="Enter ID (e.g., admin, T001, 23102085, hod)"
+            autocomplete="username"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input
+            type="password"
+            id="login-password"
+            name="password"
+            placeholder="Enter password"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+      </form>
+
+      <div class="demo-credentials">
+        <h3>Demo Credentials (Click to Fill)</h3>
+        <table class="compact-table">
+          <thead>
+            <tr>
+              <th>Role</th>
+              <th>User ID</th>
+              <th>Password</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Admin</td>
+              <td><code>admin</code></td>
+              <td><code>admin123</code></td>
+              <td><button type="button" class="btn btn-xs btn-secondary fill-cred-btn" data-id="admin" data-pw="admin123">Fill</button></td>
+            </tr>
+            <tr>
+              <td>Teacher</td>
+              <td><code>T001</code></td>
+              <td><code>teacher123</code></td>
+              <td><button type="button" class="btn btn-xs btn-secondary fill-cred-btn" data-id="T001" data-pw="teacher123">Fill</button></td>
+            </tr>
+            <tr>
+              <td>Student (Lab 01)</td>
+              <td><code>23102085</code></td>
+              <td><code>student123</code></td>
+              <td><button type="button" class="btn btn-xs btn-secondary fill-cred-btn" data-id="23102085" data-pw="student123">Fill</button></td>
+            </tr>
+            <tr>
+              <td>Student (Lab 02)</td>
+              <td><code>2210159</code></td>
+              <td><code>student123</code></td>
+              <td><button type="button" class="btn btn-xs btn-secondary fill-cred-btn" data-id="2210159" data-pw="student123">Fill</button></td>
+            </tr>
+            <tr>
+              <td>HOD</td>
+              <td><code>hod</code></td>
+              <td><code>hod123</code></td>
+              <td><button type="button" class="btn btn-xs btn-secondary fill-cred-btn" data-id="hod" data-pw="hod123">Fill</button></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="muted-note">
+          Front-end prototype: State is persisted in this browser's <code>localStorage</code> (syncs across tabs on the same browser).
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION SHELL -->
+  <div id="app-view" class="app-shell hidden">
+    <header class="top-header">
+      <div class="header-left">
+        <span class="system-title">College Lab Usage &amp; Attendance System</span>
+        <span id="header-role-badge" class="role-badge"></span>
+      </div>
+
+      <div class="header-right">
+        <div class="demo-switcher">
+          <label for="demo-role-select" class="demo-label">Demo Switch:</label>
+          <select id="demo-role-select" aria-label="Demo Role Switcher">
+            <option value="admin">Admin (admin)</option>
+            <option value="T001">Teacher (T001)</option>
+            <option value="23102085">Student (23102085 - Rahul)</option>
+            <option value="2210159">Student (2210159 - Amit)</option>
+            <option value="hod">HOD (hod)</option>
+          </select>
+          <button type="button" id="reset-demo-btn" class="btn btn-xs btn-outline-light" title="Reset all demo data to initial defaults">Reset Data</button>
+        </div>
+
+        <div class="user-meta">
+          <span id="header-user-info"></span>
+          <button type="button" id="logout-btn" class="btn btn-xs btn-danger-outline">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="workspace-layout">
+      <aside class="sidebar">
+        <div class="sidebar-section-title">Navigation</div>
+        <nav id="sidebar-nav" class="sidebar-nav"></nav>
+
+        <div class="sidebar-footer">
+          <div class="sidebar-note">
+            <strong>Prototype Scope</strong>
+            <p>Shared browser state via <code>localStorage</code>. Open multiple tabs or use Demo Switch above to test live updates across roles.</p>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <div id="global-toast" class="alert hidden" role="status"></div>
+
+        <!-- ADMIN DASHBOARD -->
+        <section id="dashboard-admin" class="dashboard-section hidden">
+          <div class="page-header">
+            <h2>Admin Configuration Dashboard</h2>
+            <p class="page-subtitle">Manage PC-to-Lab allocations, academic master data, and system overview.</p>
+          </div>
+
+          <!-- C. Overview -->
+          <div id="admin-overview-panel" class="panel">
+            <div class="panel-header">
+              <h3>System Overview</h3>
+            </div>
+            <div class="summary-strip" id="admin-overview-metrics"></div>
+          </div>
+
+          <!-- A. PC-to-Lab Mapping -->
+          <div id="admin-pc-panel" class="panel">
+            <div class="panel-header">
+              <h3>PC-to-Lab Mapping</h3>
+              <span class="panel-hint">Reassigning a PC immediately updates student lab eligibility and logs history.</span>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Machine ID</th>
+                    <th>Assigned Student (Demo)</th>
+                    <th>Current Assigned Lab</th>
+                    <th>Change Lab Assignment</th>
+                  </tr>
+                </thead>
+                <tbody id="pc-mapping-tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="sub-section">
+              <h4>PC Relocation History</h4>
+              <div class="table-responsive">
+                <table class="data-table compact-table">
+                  <thead>
+                    <tr>
+                      <th>Timestamp</th>
+                      <th>Machine ID</th>
+                      <th>Previous Lab</th>
+                      <th>New Lab</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pc-history-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- B. Master Data Management -->
+          <div id="admin-master-panel" class="panel">
+            <div class="panel-header">
+              <h3>Master Data Management</h3>
+              <span class="panel-hint">Changes immediately reflect in Teacher session dropdowns and PC assignment options.</span>
+            </div>
+
+            <div class="master-tabs" id="master-tabs">
+              <button type="button" class="tab-btn active" data-master="subjects">Subjects</button>
+              <button type="button" class="tab-btn" data-master="labs">Labs</button>
+              <button type="button" class="tab-btn" data-master="semesters">Semesters</button>
+              <button type="button" class="tab-btn" data-master="divisions">Classes / Divisions</button>
+              <button type="button" class="tab-btn" data-master="teachers">Teachers</button>
+            </div>
+
+            <div id="master-data-content" class="master-content"></div>
+          </div>
+        </section>
+
+        <!-- TEACHER DASHBOARD -->
+        <section id="dashboard-teacher" class="dashboard-section hidden">
+          <div class="page-header">
+            <h2>Teacher Lab Session &amp; Live Lobby</h2>
+            <p class="page-subtitle">Start a scheduled lab session and monitor real-time student attendance.</p>
+          </div>
+
+          <!-- A. Start a Lab Session -->
+          <div id="teacher-session-panel" class="panel">
+            <div class="panel-header">
+              <h3>Start a Lab Session</h3>
+            </div>
+            <form id="start-session-form" class="form-grid">
+              <div class="form-group">
+                <label for="session-lab">Lab Number</label>
+                <select id="session-lab" required></select>
+              </div>
+
+              <div class="form-group">
+                <label for="session-semester">Semester</label>
+                <select id="session-semester" required></select>
+              </div>
+
+              <div class="form-group">
+                <label for="session-division">Class / Division</label>
+                <select id="session-division" required></select>
+              </div>
+
+              <div class="form-group">
+                <label for="session-subject">Subject</label>
+                <select id="session-subject" required></select>
+              </div>
+
+              <div class="form-group">
+                <label for="session-start-time">Session Start Time</label>
+                <input type="time" id="session-start-time" required />
+              </div>
+
+              <div class="form-group">
+                <label for="session-duration">Duration (minutes)</label>
+                <input type="number" id="session-duration" min="1" max="600" value="120" required />
+              </div>
+
+              <div class="form-group">
+                <label for="session-end-time">
+                  Scheduled End Time
+                  <button type="button" id="calc-end-time-btn" class="link-btn" title="Optional: fill end time from start time + duration">Auto-fill from duration</button>
+                </label>
+                <input type="time" id="session-end-time" required />
+                <span class="field-hint">Independently configurable from start time &amp; duration.</span>
+              </div>
+
+              <div class="form-group form-actions-align">
+                <button type="submit" class="btn btn-primary">Start Lab Session</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- B. Live Student Lobby -->
+          <div id="teacher-lobby-panel" class="panel">
+            <div class="panel-header">
+              <h3>Live Student Lobby</h3>
+              <div id="teacher-session-selector-wrap" class="hidden">
+                <label for="teacher-active-session-select">Viewing Session:</label>
+                <select id="teacher-active-session-select"></select>
+              </div>
+            </div>
+            <div id="teacher-lobby-content"></div>
+          </div>
+        </section>
+
+        <!-- STUDENT DASHBOARD -->
+        <section id="dashboard-student" class="dashboard-section hidden">
+          <div class="page-header">
+            <h2>Student Lab Attendance Portal</h2>
+            <p class="page-subtitle">View active lab sessions assigned to your workstation's lab and mark attendance.</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Workstation &amp; Student Identity</h3>
+            </div>
+            <div id="student-identity-bar" class="summary-strip"></div>
+          </div>
+
+          <div id="student-warning-banner" class="alert alert-warning hidden"></div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Available Active Lab Sessions</h3>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="student-show-other-labs" />
+                Show sessions in other labs (to demonstrate lab mismatch block)
+              </label>
+            </div>
+            <div id="student-sessions-content"></div>
+          </div>
+        </section>
+
+        <!-- HOD DASHBOARD -->
+        <section id="dashboard-hod" class="dashboard-section hidden">
+          <div class="page-header">
+            <h2>HOD Lab Monitoring Dashboard</h2>
+            <p class="page-subtitle">Live overview of active lab sessions and aggregate attendance counts (student identities hidden).</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Department Live Summary</h3>
+            </div>
+            <div id="hod-summary-metrics" class="summary-strip"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Currently Active Lab Sessions</h3>
+              <span class="panel-hint">Privacy mode active: individual student names and IDs are not displayed.</span>
+            </div>
+            <div id="hod-sessions-content"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
